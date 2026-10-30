@@ -19,7 +19,6 @@ module RankKing
     one_to_many :items, class: "RankKing::Item", conditions: { archived_at: nil }
     one_to_many :axes, class: "RankKing::Axis"
 
-
     # Archived items too, which the items association leaves out.
     def before_destroy
       Result.where(axis_id: axes_dataset.select(:id)).delete

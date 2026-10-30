@@ -61,7 +61,7 @@ module RankKing
           end
 
           ul(class: "card") do
-            @list.items.each { |item| li { item.name } }
+            @list.items.each { |item| li { render @source.item(item) } }
           end
         end
 
@@ -91,13 +91,13 @@ module RankKing
             ranked.each.with_index(1) do |item, rank|
               li do
                 span(class: "type-label") { format("%02d", rank) }
-                plain item.name
+                render @source.item(item)
               end
             end
             unranked.each do |item|
               li do
                 span(class: "type-label") { "—" }
-                plain item.name
+                render @source.item(item)
                 span(class: "type-label") { "Unranked" }
               end
             end

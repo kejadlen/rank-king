@@ -20,6 +20,9 @@ module RankKing
 
       # Applies what that form posted.
       def sync: (Hash[String, untyped] params) -> void
+
+      # How one of the list's items shows wherever it is listed or compared.
+      def item: (Item item) -> _Component
     end
 
     # A source that fetches its items, as Sync.call needs it.

@@ -10,8 +10,9 @@ module RankKing
       class Compare < Phlex::HTML
         RECENT = 5
 
-        def initialize(list:, axis:, csrf:)
+        def initialize(list:, source:, axis:, csrf:)
           @list = list
+          @source = source
           @axis = axis
           @csrf = csrf
         end
@@ -49,7 +50,7 @@ module RankKing
             input(type: "hidden", name: "axis_id", value: @axis.id)
             input(type: "hidden", name: "winner_id", value: winner.id)
             input(type: "hidden", name: "loser_id", value: loser.id)
-            button(type: "submit") { winner.name }
+            button(type: "submit") { render @source.item(winner) }
           end
         end
 

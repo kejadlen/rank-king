@@ -63,6 +63,28 @@ module RankKing
         end
       end
 
+      # A video as its thumbnail, title, and channel, so two in a matchup can
+      # be told apart. A video synced without a thumbnail or channel shows
+      # whatever it has. The page lays it out: a row on the list, stacked
+      # in a matchup.
+      class YouTubeItem < Phlex::HTML
+        def initialize(title:, channel:, thumbnail:)
+          @title = title
+          @channel = channel
+          @thumbnail = thumbnail
+        end
+
+        def view_template
+          span(data_video: true) do
+            img(src: @thumbnail, alt: "", loading: "lazy") if @thumbnail
+            span do
+              span { @title }
+              small { @channel } if @channel
+            end
+          end
+        end
+      end
+
       # The YouTube playlist source's sync dialog: a fresh cookie to fetch
       # with, and what syncing does, shown working.
       class YouTube < Phlex::HTML

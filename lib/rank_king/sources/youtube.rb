@@ -81,6 +81,15 @@ module RankKing
       #: (csrf: Method) -> _Component
       def form(csrf:) = Views::Sources::YouTube.new(list: @list, csrf:)
 
+      # Each item as its video looked at the last sync. A page renders every
+      # item, so the first call reads the whole list's videos at once.
+      #: (Item item) -> _Component
+      def item(item)
+        @cached ||= DB[ITEMS].where(item_id: Item.where(list_id: @list.id).select(:id)).to_hash(:item_id)
+        video = @cached[item.id] || {}
+        Views::Sources::YouTubeItem.new(title: item.name, channel: video[:channel_title], thumbnail: video[:thumbnail_url])
+      end
+
       # The dialog posts the cookie to fetch with.
       #: (Hash[String, untyped] params) -> void
       def sync(params)

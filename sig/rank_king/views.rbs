@@ -14,6 +14,11 @@ module RankKing
         def call: () -> String
       end
 
+      class TextItem
+        def initialize: (item: Item) -> void
+        def call: () -> String
+      end
+
       class TextFields
         def initialize: () -> void
         def call: () -> String
@@ -21,6 +26,11 @@ module RankKing
 
       class YouTube
         def initialize: (list: List, csrf: Method) -> void
+        def call: () -> String
+      end
+
+      class YouTubeItem
+        def initialize: (title: String, channel: String?, thumbnail: String?) -> void
         def call: () -> String
       end
 
@@ -47,7 +57,7 @@ module RankKing
       end
 
       class Compare
-        def initialize: (list: List, axis: Axis, csrf: Method) -> void
+        def initialize: (list: List, source: ::RankKing::Sources::_Source, axis: Axis, csrf: Method) -> void
         def call: () -> String
       end
 

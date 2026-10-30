@@ -45,6 +45,9 @@ module RankKing
       #: (csrf: Method) -> _Component
       def form(csrf:) = Views::Sources::Text.new(list: @list, csrf:)
 
+      #: (Item item) -> _Component
+      def item(item) = Views::Sources::TextItem.new(item:)
+
       # Applies the dialog: each submitted name renames the item with that
       # id, a blank name archives it, and each line of new_items adds one.
       #: (Hash[String, untyped] params, ?now: Time) -> void

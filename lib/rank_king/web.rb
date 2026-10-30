@@ -135,7 +135,7 @@ module RankKing
             axis = list.axes_dataset.where(id: axis_id).first
             r.halt 404 unless axis
 
-            Views::ListViews::Compare.new(list: list, axis: axis, csrf: method(:csrf_token)).call
+            Views::ListViews::Compare.new(list: list, source: source(list), axis: axis, csrf: method(:csrf_token)).call
           end
 
           r.on "results" do

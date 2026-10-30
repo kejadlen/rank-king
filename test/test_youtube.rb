@@ -4,6 +4,8 @@ require_relative "test_helper"
 
 require "minitest/autorun"
 require "rack/test"
+require "logger"
+require "stringio"
 
 require_relative "../lib/rank_king/web"
 
@@ -223,6 +225,42 @@ class TestYouTube < Minitest::Test
     assert_nil second.reload.archived_at
   end
 
+  def test_list_shows_each_video_from_one_read
+    @inner_tube.videos = [["v1", "First"], ["v2", "Second"], ["v3", "Third"]]
+    create_list(playlist: PLAYLIST)
+    list = RankKing::List.first
+
+    reads = youtube_item_reads { get "/lists/#{list.id}" }
+    assert_includes last_response.body, %(<img src="https://i.ytimg.com/vi/v1/mqdefault.jpg" alt="" loading="lazy">)
+    assert_includes last_response.body, "<span>Third</span><small>A channel</small>"
+    assert_equal 1, reads
+  end
+
+  def test_compare_shows_each_video
+    @inner_tube.videos = [["v1", "First"], ["v2", "Second"]]
+    create_list(playlist: PLAYLIST)
+    list = RankKing::List.first
+    axis = RankKing::Axis.create(list_id: list.id, name: "Watch first")
+
+    get "/lists/#{list.id}/axes/#{axis.id}/compare"
+    buttons = last_response.body.scan(%r{<button type="submit">(.*?)</button>})
+    assert_equal 2, buttons.size
+    %w[v1 v2].each do |id|
+      assert(buttons.any? { |(html)| html.include?("vi/#{id}/mqdefault.jpg") && html.include?("<small>A channel</small>") })
+    end
+  end
+
+  def test_a_video_without_a_thumbnail_or_channel_shows_its_title
+    @inner_tube.videos = [["v1", "First"], ["v2", "Second"]]
+    create_list(playlist: PLAYLIST)
+    list = RankKing::List.first
+    RankKing::DB[:youtube_items].update(channel_title: nil, thumbnail_url: nil)
+
+    get "/lists/#{list.id}"
+    assert_includes last_response.body, %(<span data-video><span><span>First</span></span></span>)
+    refute_includes last_response.body, "<img"
+  end
+
   def test_sync_dialog_asks_for_a_cookie_and_shows_progress
     @inner_tube.videos = [["v1", "First"], ["v2", "Second"]]
     create_list(playlist: PLAYLIST)
@@ -283,6 +321,17 @@ class TestYouTube < Minitest::Test
   private
 
   def names(list) = list.items_dataset.order(:id).map(:name)
+
+  # How many times the block reads youtube_items.
+  def youtube_item_reads
+    log = StringIO.new
+    logger = Logger.new(log)
+    RankKing::DB.loggers << logger
+    yield
+    log.string.scan(/SELECT .* FROM `youtube_items`/).size
+  ensure
+    RankKing::DB.loggers.delete(logger)
+  end
 
   # Posts the cookie as app.js does, with the token the new-list form
   # carries for it.

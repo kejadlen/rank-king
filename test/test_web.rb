@@ -291,6 +291,18 @@ class TestWeb < Minitest::Test
     assert_includes last_response.body, "Sushi"
   end
 
+  def test_text_items_show_as_their_names
+    list, axis = create_list_with_axis(items: "Pizza\nSushi")
+
+    get "/lists/#{list.id}"
+    assert_includes last_response.body, %(<span class="type-label">—</span>Pizza<span class="type-label">Unranked</span>)
+    refute_includes last_response.body, "data-video"
+
+    get "/lists/#{list.id}/axes/#{axis.id}/compare"
+    assert_includes last_response.body, %(<button type="submit">Pizza</button>)
+    assert_includes last_response.body, %(<button type="submit">Sushi</button>)
+  end
+
   def test_compare_404_for_an_axis_on_another_list
     _, axis = create_list_with_axis(items: "Pizza\nSushi")
     other, = create_list_with_axis(items: "A\nB")

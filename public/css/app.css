@@ -188,6 +188,50 @@ main > header [popovertarget] { anchor-name: --rk-list-actions; }
 }
 
 /* -------------------- */
+/* Videos */
+/* -------------------- */
+
+/* A YouTube item (Views::Sources::YouTubeItem): a small thumbnail beside
+   the title and channel in a row, stacked full width in a matchup. */
+[data-video] {
+  display: flex;
+  align-items: center;
+  gap: var(--gl-space-xs);
+  min-width: 0;
+}
+
+[data-video] img {
+  flex: none;
+  width: 4.5rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--gl-radius-sm);
+}
+
+[data-video] > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+[data-video] small {
+  font-size: var(--gl-step--2);
+  color: var(--gl-color-text-secondary);
+}
+
+/* A thumbnail has no baseline for the rank to sit on. */
+.card > li:has(> .type-label:first-child):has(> [data-video]) { align-items: center; }
+
+/* Gloss centers a button's content, which would shrink the item to it. */
+[data-matchup] [data-video] {
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+
+[data-matchup] [data-video] img { width: 100%; }
+
+/* -------------------- */
 /* Compare */
 /* -------------------- */
 
