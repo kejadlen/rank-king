@@ -240,6 +240,34 @@ class TestWeb < Minitest::Test
     assert_includes body, "Compare on Taste"
   end
 
+  def test_show_list_folds_everything_past_ten_into_a_disclosure
+    list, axis = create_list_with_axis(items: (1..12).map { |n| "Item#{n}" }.join("\n"))
+    record_result(list, axis, winner: list.items.first, loser: list.items.last)
+
+    get "/lists/#{list.id}"
+    body = last_response.body[/role="tabpanel".*/m]
+    assert_includes body, "<summary>Show 2 more</summary>"
+    assert_includes body, '<ol class="card" start="11">'
+    visible, hidden = body.split("<details>")
+    assert_equal 10, visible.scan("<li>").size
+    assert_equal 2, hidden.scan("<li>").size
+    assert_includes hidden, "Unranked"
+  end
+
+  def test_show_list_folds_a_single_extra_item
+    list, = create_list_with_axis(items: (1..11).map { |n| "Item#{n}" }.join("\n"))
+
+    get "/lists/#{list.id}"
+    assert_includes last_response.body, "<summary>Show 1 more</summary>"
+  end
+
+  def test_show_list_has_no_disclosure_for_ten_or_fewer
+    list, = create_list_with_axis(items: (1..10).map { |n| "Item#{n}" }.join("\n"))
+
+    get "/lists/#{list.id}"
+    refute_includes last_response.body, "<details>"
+  end
+
   def test_show_list_selects_the_requested_axis
     create_list(name: "Foods", items: "Pizza\nSushi", axes: %w[Taste Value])
     list = RankKing::List.first

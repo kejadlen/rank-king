@@ -8,6 +8,8 @@ module RankKing
   module Views
     module ListViews
       class Show < Phlex::HTML
+        VISIBLE = 10
+
         def initialize(list:, csrf:, axis: nil)
           @list = list
           @csrf = csrf
@@ -85,25 +87,32 @@ module RankKing
 
         def render_ranking(axis)
           ranked, unranked = axis.ranking
+          rows = ranked.each.with_index(1).map { |item, rank| [item, format("%02d", rank), false] } +
+                 unranked.map { |item| [item, "—", true] }
+          shown, hidden = rows.take(VISIBLE), rows.drop(VISIBLE)
 
-          ol(class: "card") do
-            ranked.each.with_index(1) do |item, rank|
-              li do
-                span(class: "type-label") { format("%02d", rank) }
-                plain item.name
-              end
-            end
-            unranked.each do |item|
-              li do
-                span(class: "type-label") { "—" }
-                plain item.name
-                span(class: "type-label") { "Unranked" }
-              end
+          render_rows(shown)
+          unless hidden.empty?
+            details do
+              summary { "Show #{hidden.size} more" }
+              render_rows(hidden, start: VISIBLE + 1)
             end
           end
 
           a(href: "/lists/#{@list.id}/axes/#{axis.id}/compare", class: "btn", data_variant: "primary") do
             "Compare on #{axis.name}"
+          end
+        end
+
+        def render_rows(rows, start: nil)
+          ol(class: "card", start: start) do
+            rows.each do |item, label, unranked|
+              li do
+                span(class: "type-label") { label }
+                plain item.name
+                span(class: "type-label") { "Unranked" } if unranked
+              end
+            end
           end
         end
       end
