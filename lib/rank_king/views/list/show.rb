@@ -86,6 +86,10 @@ module RankKing
         def render_ranking(axis)
           ranked, unranked = axis.ranking
 
+          a(href: "/lists/#{@list.id}/axes/#{axis.id}/compare", class: "btn", data_variant: "primary") do
+            "Compare on #{axis.name}"
+          end
+
           ol(class: "card") do
             ranked.each.with_index(1) do |item, rank|
               li do
@@ -100,10 +104,6 @@ module RankKing
                 span(class: "type-label") { "Unranked" }
               end
             end
-          end
-
-          a(href: "/lists/#{@list.id}/axes/#{axis.id}/compare", class: "btn", data_variant: "primary") do
-            "Compare on #{axis.name}"
           end
         end
       end
