@@ -240,6 +240,24 @@ class TestWeb < Minitest::Test
     assert_includes body, "Compare on Taste"
   end
 
+  def test_show_list_shows_ratings_on_ranked_rows_only
+    list, axis = create_list_with_axis(items: "Pizza\nSushi\nTacos")
+    pizza, sushi, = list.items
+    record_result(list, axis, winner: sushi, loser: pizza)
+
+    get "/lists/#{list.id}"
+    body = last_response.body[/role="tabpanel".*/m]
+    assert_equal 2, body.scan(/<span[^>]*data-rating/).size
+    model = OpenSkill::Model.new
+    winner, loser = [sushi, pizza].map { |i| axis.ratings.fetch(i.id) }
+    assert_operator model.ordinal(loser), :<, 0
+    shown = body.scan(%r{<span[^>]*data-rating[^>]*title="([^"]*)"[^>]*>(-?\d+\.\d)</span>})
+    assert_equal [
+      [format("μ %.1f σ %.1f", winner.mu, winner.sigma), format("%.1f", model.ordinal(winner))],
+      [format("μ %.1f σ %.1f", loser.mu, loser.sigma), format("%.1f", model.ordinal(loser))]
+    ], shown
+  end
+
   def test_ranking_orders_by_rating_not_win_count
     list, axis = create_list_with_axis(items: "A\nB\nC")
     a, b, c = list.items.sort_by(&:id)

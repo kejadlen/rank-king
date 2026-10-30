@@ -42,9 +42,9 @@ module RankKing
     one_to_many :results, class: "RankKing::Result"
 
     # The list's items in order on this axis, then the ones with no
-    # results on it yet. Ranked by OpenSkill ordinal, best first.
-    def ranking
-      ratings = self.ratings
+    # results on it yet. Ranked by OpenSkill ordinal, best first. Pass
+    # the axis's `ratings` when the caller already has them.
+    def ranking(ratings = self.ratings)
       ranked, unranked = list.items.partition { |item| ratings.key?(item.id) }
       model = OpenSkill::Model.new
       [ranked.sort_by { |item| [-model.ordinal(ratings.fetch(item.id)), item.id] }, unranked]
@@ -52,10 +52,9 @@ module RankKing
 
     # Each compared item's rating, from replaying the axis's results in
     # the order they were recorded.
-    #: () -> Hash[Integer, OpenSkill::Rating]
     def ratings
       model = OpenSkill::Model.new
-      ratings = {}
+      ratings = {} #: Hash[Integer, OpenSkill::Rating]
       results_dataset.order(:id).each do |result|
         winner = ratings.fetch(result.winner_id) { model.rating }
         loser = ratings.fetch(result.loser_id) { model.rating }

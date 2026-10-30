@@ -174,7 +174,7 @@ main > header [popovertarget] { anchor-name: --rk-list-actions; }
   gap: var(--gl-space-s);
 }
 
-/* The rank sits in a fixed gutter; "Unranked" sits at the far end. */
+/* The rank sits in a fixed gutter; the rating (or "Unranked") sits at the far end. */
 .card > li:has(> .type-label:first-child) { align-items: baseline; }
 
 .card > li > .type-label:first-child {
@@ -186,6 +186,16 @@ main > header [popovertarget] { anchor-name: --rk-list-actions; }
   margin-inline-start: auto;
   color: var(--gl-color-text-tertiary);
 }
+
+/* The rating never shrinks or wraps, so a long name wraps in its own space. */
+[data-rating] {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Lets a name with no break points (a URL) break mid-word instead of
+   overflowing the row, where the card's overflow: hidden clips the rating. */
+.card > li:has(> [data-rating]) { overflow-wrap: anywhere; }
 
 /* -------------------- */
 /* Compare */

@@ -84,13 +84,20 @@ module RankKing
         end
 
         def render_ranking(axis)
-          ranked, unranked = axis.ranking
+          ratings = axis.ratings
+          ranked, unranked = axis.ranking(ratings)
+          model = OpenSkill::Model.new
 
           ol(class: "card") do
             ranked.each.with_index(1) do |item, rank|
               li do
                 span(class: "type-label") { format("%02d", rank) }
                 plain item.name
+                rating = ratings.fetch(item.id)
+                span(class: "type-label", data_rating: true, title: format("μ %.1f σ %.1f", rating.mu, rating.sigma)) do
+                  # Adding 0.0 turns a rounded -0.0 into 0.0.
+                  format("%.1f", model.ordinal(rating).round(1) + 0.0)
+                end
               end
             end
             unranked.each do |item|
