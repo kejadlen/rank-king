@@ -10,8 +10,9 @@ module RankKing
       class Compare < Phlex::HTML
         RECENT = 5
 
-        def initialize(list:, axis:, csrf:)
+        def initialize(list:, source:, axis:, csrf:)
           @list = list
+          @source = source
           @axis = axis
           @csrf = csrf
         end
@@ -39,17 +40,33 @@ module RankKing
             render_choice(second, first)
           end
 
-          a(href: "/lists/#{@list.id}/axes/#{@axis.id}/compare", class: "btn", data_variant: "ghost") { "Skip" }
+          div(data_matchup_actions: true) do
+            render_tie(first, second)
+            a(href: "/lists/#{@list.id}/axes/#{@axis.id}/compare", class: "btn", data_variant: "ghost") { "Skip" }
+          end
         end
 
         def render_choice(winner, loser)
+          result_form(winner, loser) do
+            button(type: "submit") { render @source.item(winner) }
+          end
+        end
+
+        def render_tie(first, second)
+          result_form(first, second) do
+            input(type: "hidden", name: "tie", value: "1")
+            button(type: "submit", data_variant: "ghost", aria_label: "Tie: #{first.name} and #{second.name}") { "Tie" }
+          end
+        end
+
+        def result_form(winner, loser)
           action = "/lists/#{@list.id}/results"
           form(method: "post", action: action) do
             input(type: "hidden", name: "_csrf", value: @csrf.call(action))
             input(type: "hidden", name: "axis_id", value: @axis.id)
             input(type: "hidden", name: "winner_id", value: winner.id)
             input(type: "hidden", name: "loser_id", value: loser.id)
-            button(type: "submit") { winner.name }
+            yield
           end
         end
 
@@ -64,7 +81,12 @@ module RankKing
                 li do
                   span do
                     strong { result.winner.name }
-                    plain " over #{result.loser.name}"
+                    if result.tie
+                      plain " tied "
+                      strong { result.loser.name }
+                    else
+                      plain " over #{result.loser.name}"
+                    end
                   end
                 end
               end

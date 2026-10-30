@@ -8,8 +8,11 @@ module RankKing
   module Views
     module ListViews
       class Show < Phlex::HTML
-        def initialize(list:, csrf:, axis: nil)
+        VISIBLE = 10
+
+        def initialize(list:, source:, csrf:, axis: nil)
           @list = list
+          @source = source
           @csrf = csrf
           @axes = list.axes
           @selected = axis || @axes.first
@@ -35,7 +38,7 @@ module RankKing
         # rather than a new button on the screen. The source decides what
         # syncing looks like: its entry opens a dialog holding its own form.
         def render_menu
-          source = @list.source
+          source = @source
 
           button(class: "icon-button", data_size: "lg", popovertarget: "list-actions", aria_label: "List actions",
                  style: "--gl-icon: var(--rk-icon-more)")
@@ -60,7 +63,7 @@ module RankKing
           end
 
           ul(class: "card") do
-            @list.items.each { |item| li { item.name } }
+            @list.items.each { |item| li { render @source.item(item) } }
           end
         end
 
@@ -86,31 +89,40 @@ module RankKing
         def render_ranking(axis)
           ratings = axis.ratings
           ranked, unranked = axis.ranking(ratings)
-          model = CONFIG.open_skill
-
-          ol(class: "card") do
-            ranked.each.with_index(1) do |item, rank|
-              li do
-                span(class: "type-label") { format("%02d", rank) }
-                plain item.name
-                rating = ratings.fetch(item.id)
-                span(class: "type-label", data_rating: true, title: format("μ %.1f σ %.1f", rating.mu, rating.sigma)) do
-                  # Adding 0.0 turns a rounded -0.0 into 0.0.
-                  format("%.1f", model.ordinal(rating).round(1) + 0.0)
-                end
-              end
-            end
-            unranked.each do |item|
-              li do
-                span(class: "type-label") { "—" }
-                plain item.name
-                span(class: "type-label") { "Unranked" }
-              end
-            end
-          end
+          rows = ranked.each.with_index(1).map { |item, rank| [format("%02d", rank), item, ratings.fetch(item.id)] } +
+                 unranked.map { |item| ["—", item, nil] }
+          shown, hidden = rows.take(VISIBLE), rows.drop(VISIBLE)
 
           a(href: "/lists/#{@list.id}/axes/#{axis.id}/compare", class: "btn", data_variant: "primary") do
             "Compare on #{axis.name}"
+          end
+
+          render_rows(shown)
+          unless hidden.empty?
+            details do
+              summary { "Show #{hidden.size} more" }
+              render_rows(hidden, start: VISIBLE + 1)
+            end
+          end
+        end
+
+        def render_rows(rows, start: nil)
+          model = CONFIG.open_skill
+          ol(class: "card", start: start) do
+            rows.each do |label, item, rating|
+              li do
+                span(class: "type-label") { label }
+                render @source.item(item)
+                if rating
+                  span(class: "type-label", data_rating: true, title: format("μ %.1f σ %.1f", rating.mu, rating.sigma)) do
+                    # Adding 0.0 turns a rounded -0.0 into 0.0.
+                    format("%.1f", model.ordinal(rating).round(1) + 0.0)
+                  end
+                else
+                  span(class: "gl-visually-hidden") { ", Unranked" }
+                end
+              end
+            end
           end
         end
       end

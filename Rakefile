@@ -8,7 +8,14 @@ Minitest::TestTask.create
 
 desc "Start dev server with auto-restart"
 task :dev do
-  sh "fd | entr -r rackup -o localhost demo.ru"
+  # :memory: and a per-process session secret both reset on restart, so
+  # use a file and a fixed secret (64+ bytes, Roda's minimum). db/*.db is
+  # gitignored, so fd skips the file too.
+  env = {
+    "DATABASE_URL" => ENV.fetch("DATABASE_URL", "db/dev.db"),
+    "SESSION_SECRET" => ENV.fetch("SESSION_SECRET", "dev-only-secret-" + "x" * 64),
+  }
+  sh(env, "fd | entr -r rackup -o localhost demo.ru")
 end
 
 desc "Type check lib against the RBS comments in it"

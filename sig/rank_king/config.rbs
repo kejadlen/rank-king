@@ -6,7 +6,8 @@ module RankKing
     attr_reader database_url: String
     attr_reader session_secret: String
     attr_reader open_skill: OpenSkill::Model
+    attr_reader inner_tube: InnerTube
 
-    def self.new: (database_url: String, session_secret: String, open_skill: OpenSkill::Model) -> instance
+    def self.new: (database_url: String, session_secret: String, open_skill: OpenSkill::Model, inner_tube: InnerTube) -> instance
   end
 end

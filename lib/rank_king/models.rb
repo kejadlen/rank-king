@@ -20,8 +20,6 @@ module RankKing
     one_to_many :items, class: "RankKing::Item", conditions: { archived_at: nil }
     one_to_many :axes, class: "RankKing::Axis"
 
-    def source = Sources.fetch(source_kind).for(self)
-
     # Archived items too, which the items association leaves out.
     def before_destroy
       Result.where(axis_id: axes_dataset.select(:id)).delete
@@ -51,14 +49,15 @@ module RankKing
     end
 
     # Each compared item's rating, from replaying the axis's results in
-    # the order they were recorded.
+    # the order they were recorded. A tie is a draw: both placed first.
     def ratings
       model = CONFIG.open_skill
       ratings = {} #: Hash[Integer, OpenSkill::Rating]
       results_dataset.order(:id).each do |result|
         winner = ratings.fetch(result.winner_id) { model.rating }
         loser = ratings.fetch(result.loser_id) { model.rating }
-        (new_winner,), (new_loser,) = model.rate(OpenSkill::Game.win_lose([winner], [loser]))
+        game = result.tie ? OpenSkill::Game.new([[winner], [loser]]) : OpenSkill::Game.win_lose([winner], [loser])
+        (new_winner,), (new_loser,) = model.rate(game)
         ratings[result.winner_id] = new_winner
         ratings[result.loser_id] = new_loser
       end

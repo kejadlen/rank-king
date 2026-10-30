@@ -3,6 +3,7 @@
 require "securerandom"
 
 require_relative "../open_skill"
+require_relative "inner_tube"
 
 module RankKing
   # @rbs skip
@@ -10,6 +11,7 @@ module RankKing
     :database_url,
     :session_secret,
     :open_skill,
+    :inner_tube,
   )
 
   class Config
@@ -24,6 +26,7 @@ module RankKing
         database_url: env.fetch("DATABASE_URL", ":memory:"),
         session_secret: env.fetch("SESSION_SECRET") { SecureRandom.hex(64) },
         open_skill: OpenSkill::Model.new,
+        inner_tube: InnerTube.new,
       )
     end
   end

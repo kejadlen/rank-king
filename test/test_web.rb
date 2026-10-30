@@ -51,6 +51,7 @@ class TestWeb < Minitest::Test
   def test_create_list_rejects_fewer_than_two_items
     create_list(name: "Solo", items: "OnlyOne")
     assert_equal 422, last_response.status
+    assert_equal "A list needs at least two items.\n", last_response.body
   end
 
   def test_create_list_without_axes
@@ -218,7 +219,7 @@ class TestWeb < Minitest::Test
   def test_new_list_form
     get "/lists/new"
     assert last_response.ok?
-    assert_includes last_response.body, "Typed list"
+    assert_includes last_response.body, %(<option value="Text">Manual</option>)
     assert_includes last_response.body, "Create list"
   end
 
@@ -236,7 +237,7 @@ class TestWeb < Minitest::Test
     body = last_response.body[/role="tabpanel".*/m]
     assert_operator body.index("Sushi"), :<, body.index("Pizza")
     assert_operator body.index("Pizza"), :<, body.index("Tacos")
-    assert_includes body, "Unranked"
+    assert_includes body, %(<span class="gl-visually-hidden">, Unranked</span>)
     assert_includes body, "Compare on Taste"
   end
 
@@ -268,6 +269,138 @@ class TestWeb < Minitest::Test
     assert_equal [c, a, b].map(&:id), ranked.map(&:id)
     assert_empty unranked
     assert_operator axis.ratings.fetch(c.id).mu, :>, axis.ratings.fetch(a.id).mu
+  end
+
+  def test_show_list_folds_everything_past_ten_into_a_disclosure
+    list, axis = create_list_with_axis(items: (1..12).map { |n| "Item#{n}" }.join("\n"))
+    record_result(list, axis, winner: list.items.first, loser: list.items.last)
+
+    get "/lists/#{list.id}"
+    body = last_response.body[/role="tabpanel".*/m]
+    assert_includes body, "<summary>Show 2 more</summary>"
+    assert_includes body, '<ol class="card" start="11">'
+    visible, hidden = body.split("<details>")
+    assert_equal 10, visible.scan("<li>").size
+    assert_equal 2, hidden.scan("<li>").size
+    assert_includes hidden, "—"
+  end
+
+  def test_show_list_folds_a_single_extra_item
+    list, = create_list_with_axis(items: (1..11).map { |n| "Item#{n}" }.join("\n"))
+
+    get "/lists/#{list.id}"
+    assert_includes last_response.body, "<summary>Show 1 more</summary>"
+  end
+
+  def test_show_list_has_no_disclosure_for_ten_or_fewer
+    list, = create_list_with_axis(items: (1..10).map { |n| "Item#{n}" }.join("\n"))
+
+    get "/lists/#{list.id}"
+    refute_includes last_response.body, "<details>"
+  end
+
+  def test_record_tie
+    list, axis = create_list_with_axis(items: "Pizza\nSushi")
+    pizza, sushi = list.items
+    record_result(list, axis, winner: pizza, loser: sushi, tie: true)
+    assert_equal "/lists/#{list.id}/axes/#{axis.id}/compare", URI(last_response.location).path
+
+    result = axis.results_dataset.first
+    assert result.tie
+    assert_equal [pizza.id, sushi.id], [result.winner_id, result.loser_id]
+  end
+
+  def test_record_result_is_not_a_tie_by_default
+    list, axis = create_list_with_axis(items: "Pizza\nSushi")
+    record_result(list, axis, winner: list.items[0], loser: list.items[1])
+
+    refute axis.results_dataset.first.tie
+  end
+
+  def test_record_tie_rejects_same_item
+    list, axis = create_list_with_axis(items: "Pizza\nSushi")
+    record_result(list, axis, winner: list.items[0], loser: list.items[0], tie: true)
+
+    assert_equal 422, last_response.status
+    assert_equal 0, RankKing::DB[:results].count
+  end
+
+  def test_record_result_rejects_an_unknown_tie_value
+    list, axis = create_list_with_axis(items: "Pizza\nSushi")
+    csrf_post "/lists/#{list.id}/results",
+              { axis_id: axis.id, winner_id: list.items[0].id, loser_id: list.items[1].id, tie: "yes" },
+              from: "/lists/#{list.id}/axes/#{axis.id}/compare"
+
+    assert_equal 422, last_response.status
+    assert_equal 0, RankKing::DB[:results].count
+  end
+
+  def test_record_tie_rejects_archived_item
+    list, axis = create_list_with_axis(items: "Pizza\nSushi\nTacos")
+    sushi = list.items.find { |i| i.name == "Sushi" }
+    sushi.update(archived_at: Time.now)
+
+    record_result(list, axis, winner: list.items.first, loser: sushi, tie: true)
+    assert_equal 422, last_response.status
+  end
+
+  def test_compare_offers_a_tie_beside_skip
+    list, axis = create_list_with_axis(items: "Pizza\nSushi")
+
+    get "/lists/#{list.id}/axes/#{axis.id}/compare"
+    actions = last_response.body[%r{<div data-matchup-actions>.*?</div>}m]
+    refute_nil actions
+    assert_includes actions, %(<input type="hidden" name="tie" value="1">)
+    pair = actions.scan(/name="(?:winner|loser)_id" value="(\d+)"/).flatten.map(&:to_i)
+    assert_equal list.items.map(&:id).sort, pair.sort
+    first, second = pair.map { |id| list.items.find { |i| i.id == id }.name }
+    assert_includes actions, %(<button type="submit" data-variant="ghost" aria-label="Tie: #{first} and #{second}">Tie</button>)
+    assert_operator actions.index(">Tie</button>"), :<, actions.index(">Skip</a>")
+  end
+
+  def test_recent_shows_wins_and_ties
+    list, axis = create_list_with_axis(items: "Pizza\nSushi")
+    pizza = list.items.find { |i| i.name == "Pizza" }
+    sushi = list.items.find { |i| i.name == "Sushi" }
+    record_result(list, axis, winner: pizza, loser: sushi)
+    record_result(list, axis, winner: sushi, loser: pizza, tie: true)
+
+    get "/lists/#{list.id}/axes/#{axis.id}/compare"
+    recent = last_response.body[/Recent.*/m]
+    tie = recent.index("<span><strong>Sushi</strong> tied <strong>Pizza</strong></span>")
+    win = recent.index("<span><strong>Pizza</strong> over Sushi</span>")
+    refute_nil tie
+    refute_nil win
+    assert_operator tie, :<, win
+  end
+
+  def test_first_tie_leaves_both_items_level
+    list, axis = create_list_with_axis(items: "Pizza\nSushi\nTacos")
+    pizza, sushi, = list.items
+    record_result(list, axis, winner: pizza, loser: sushi, tie: true)
+
+    ratings = axis.ratings
+    initial = OpenSkill::Model.new.rating
+    assert_in_delta initial.mu, ratings.fetch(pizza.id).mu
+    assert_in_delta initial.mu, ratings.fetch(sushi.id).mu
+    assert_operator ratings.fetch(pizza.id).sigma, :<, initial.sigma
+    _, unranked = axis.ranking(ratings)
+    assert_equal ["Tacos"], unranked.map(&:name)
+  end
+
+  def test_tie_pulls_ratings_toward_each_other
+    list, axis = create_list_with_axis(items: "A\nB")
+    a, b = list.items.sort_by(&:id)
+    record_result(list, axis, winner: a, loser: b)
+    before = axis.ratings
+
+    record_result(list, axis, winner: b, loser: a, tie: true)
+    after = axis.ratings
+
+    assert_operator after.fetch(a.id).mu, :<, before.fetch(a.id).mu
+    assert_operator after.fetch(b.id).mu, :>, before.fetch(b.id).mu
+    assert_operator after.fetch(a.id).mu, :>, after.fetch(b.id).mu
+    assert_equal [a, b].map(&:id), axis.ranking(after).first.map(&:id)
   end
 
   def test_show_list_selects_the_requested_axis
@@ -320,6 +453,18 @@ class TestWeb < Minitest::Test
     assert_includes last_response.body, "Sushi"
   end
 
+  def test_text_items_show_as_their_names
+    list, axis = create_list_with_axis(items: "Pizza\nSushi")
+
+    get "/lists/#{list.id}"
+    assert_includes last_response.body, %(<span class="type-label">—</span>Pizza<span class="gl-visually-hidden">, Unranked</span>)
+    refute_includes last_response.body, "data-video"
+
+    get "/lists/#{list.id}/axes/#{axis.id}/compare"
+    assert_includes last_response.body, %(<button type="submit">Pizza</button>)
+    assert_includes last_response.body, %(<button type="submit">Sushi</button>)
+  end
+
   def test_compare_404_for_an_axis_on_another_list
     _, axis = create_list_with_axis(items: "Pizza\nSushi")
     other, = create_list_with_axis(items: "A\nB")
@@ -343,7 +488,7 @@ class TestWeb < Minitest::Test
 
     get "/lists/#{list.id}/settings"
     assert last_response.ok?
-    assert_includes last_response.body, "Typed list"
+    assert_includes last_response.body, "<p>Manual</p>"
     refute_includes last_response.body, '<select name="source"'
   end
 
@@ -393,9 +538,10 @@ class TestWeb < Minitest::Test
     [list, list.axes.first]
   end
 
-  def record_result(list, axis, winner:, loser:)
-    csrf_post "/lists/#{list.id}/results",
-              { axis_id: axis.id, winner_id: winner.id, loser_id: loser.id },
+  def record_result(list, axis, winner:, loser:, tie: false)
+    params = { axis_id: axis.id, winner_id: winner.id, loser_id: loser.id }
+    params[:tie] = "1" if tie
+    csrf_post "/lists/#{list.id}/results", params,
               from: "/lists/#{list.id}/axes/#{axis.id}/compare"
   end
 
