@@ -240,6 +240,18 @@ class TestWeb < Minitest::Test
     assert_includes body, "Compare on Taste"
   end
 
+  def test_ranking_orders_by_rating_not_win_count
+    list, axis = create_list_with_axis(items: "A\nB\nC")
+    a, b, c = list.items.sort_by(&:id)
+    record_result(list, axis, winner: a, loser: b)
+    record_result(list, axis, winner: c, loser: a)
+
+    ranked, unranked = axis.ranking
+    assert_equal [c, a, b].map(&:id), ranked.map(&:id)
+    assert_empty unranked
+    assert_operator axis.ratings.fetch(c.id).mu, :>, axis.ratings.fetch(a.id).mu
+  end
+
   def test_show_list_selects_the_requested_axis
     create_list(name: "Foods", items: "Pizza\nSushi", axes: %w[Taste Value])
     list = RankKing::List.first

@@ -35,6 +35,7 @@ module RankKing
     def results: () -> Array[Result]
     def results_dataset: () -> Sequel::Dataset[Result]
     def ranking: () -> [Array[Item], Array[Item]]
+    def ratings: () -> Hash[Integer, OpenSkill::Rating]
   end
 
   class Result < Sequel::Model

@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require_relative "../open_skill"
 require_relative "db"
 require_relative "sources"
 
@@ -41,17 +42,28 @@ module RankKing
     one_to_many :results, class: "RankKing::Result"
 
     # The list's items in order on this axis, then the ones with no
-    # results on it yet. Ordered by win count until OpenSkill is wired in.
+    # results on it yet. Ranked by OpenSkill ordinal, best first.
     def ranking
-      wins = Hash.new(0)
-      compared = Set.new
-      results.each do |result|
-        wins[result.winner_id] += 1
-        compared << result.winner_id << result.loser_id
-      end
+      ratings = self.ratings
+      ranked, unranked = list.items.partition { |item| ratings.key?(item.id) }
+      model = OpenSkill::Model.new
+      [ranked.sort_by { |item| [-model.ordinal(ratings.fetch(item.id)), item.id] }, unranked]
+    end
 
-      ranked, unranked = list.items.partition { |item| compared.include?(item.id) }
-      [ranked.sort_by { |item| [-wins[item.id], item.id] }, unranked]
+    # Each compared item's rating, from replaying the axis's results in
+    # the order they were recorded.
+    #: () -> Hash[Integer, OpenSkill::Rating]
+    def ratings
+      model = OpenSkill::Model.new
+      ratings = {}
+      results_dataset.order(:id).each do |result|
+        winner = ratings.fetch(result.winner_id) { model.rating }
+        loser = ratings.fetch(result.loser_id) { model.rating }
+        (new_winner,), (new_loser,) = model.rate(OpenSkill::Game.win_lose([winner], [loser]))
+        ratings[result.winner_id] = new_winner
+        ratings[result.loser_id] = new_loser
+      end
+      ratings
     end
 
     def before_destroy
