@@ -236,7 +236,7 @@ class TestWeb < Minitest::Test
     body = last_response.body[/role="tabpanel".*/m]
     assert_operator body.index("Sushi"), :<, body.index("Pizza")
     assert_operator body.index("Pizza"), :<, body.index("Tacos")
-    assert_includes body, "Unranked"
+    assert_includes body, %(<span class="gl-visually-hidden">, Unranked</span>)
     assert_includes body, "Compare on Taste"
   end
 

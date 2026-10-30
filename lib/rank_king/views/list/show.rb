@@ -97,7 +97,7 @@ module RankKing
               li do
                 span(class: "type-label") { "—" }
                 plain item.name
-                span(class: "type-label") { "Unranked" }
+                span(class: "gl-visually-hidden") { ", Unranked" }
               end
             end
           end
