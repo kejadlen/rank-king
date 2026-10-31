@@ -62,7 +62,7 @@ fly.toml           — Fly config for the main demo and PR previews
 | Type check and test | `bundle exec rake` |
 | Run tests | `bundle exec rake test` |
 | Type check | `bundle exec rake steep` |
-| Run dev server | `bundle exec rake dev` (uses `fd \| entr -r rackup demo.ru`) |
+| Run dev server | `bundle exec rake dev` (uses `fd \| entr -r rackup demo.ru`, keeping data in `db/dev.db` and a fixed `SESSION_SECRET`; delete the file to reset) |
 | Refresh Gloss | `bundle exec rake gloss:vendor GLOSS=/path/to/gloss` |
 | Start server | `bundle exec rackup` (behind the proxy) or `bundle exec rackup demo.ru` (stub login) |
 
