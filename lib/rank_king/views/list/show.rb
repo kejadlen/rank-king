@@ -86,7 +86,7 @@ module RankKing
         def render_ranking(axis)
           ratings = axis.ratings
           ranked, unranked = axis.ranking(ratings)
-          model = OpenSkill::Model.new
+          model = CONFIG.open_skill
 
           ol(class: "card") do
             ranked.each.with_index(1) do |item, rank|

@@ -248,7 +248,7 @@ class TestWeb < Minitest::Test
     get "/lists/#{list.id}"
     body = last_response.body[/role="tabpanel".*/m]
     assert_equal 2, body.scan(/<span[^>]*data-rating/).size
-    model = OpenSkill::Model.new
+    model = RankKing::CONFIG.open_skill
     winner, loser = [sushi, pizza].map { |i| axis.ratings.fetch(i.id) }
     assert_operator model.ordinal(loser), :<, 0
     shown = body.scan(%r{<span[^>]*data-rating[^>]*title="([^"]*)"[^>]*>(-?\d+\.\d)</span>})

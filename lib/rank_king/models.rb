@@ -46,14 +46,14 @@ module RankKing
     # the axis's `ratings` when the caller already has them.
     def ranking(ratings = self.ratings)
       ranked, unranked = list.items.partition { |item| ratings.key?(item.id) }
-      model = OpenSkill::Model.new
+      model = CONFIG.open_skill
       [ranked.sort_by { |item| [-model.ordinal(ratings.fetch(item.id)), item.id] }, unranked]
     end
 
     # Each compared item's rating, from replaying the axis's results in
     # the order they were recorded.
     def ratings
-      model = OpenSkill::Model.new
+      model = CONFIG.open_skill
       ratings = {} #: Hash[Integer, OpenSkill::Rating]
       results_dataset.order(:id).each do |result|
         winner = ratings.fetch(result.winner_id) { model.rating }

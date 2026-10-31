@@ -2,11 +2,14 @@
 
 require "securerandom"
 
+require_relative "../open_skill"
+
 module RankKing
   # @rbs skip
   Config = Data.define(
     :database_url,
     :session_secret,
+    :open_skill,
   )
 
   class Config
@@ -20,9 +23,10 @@ module RankKing
       new(
         database_url: env.fetch("DATABASE_URL", ":memory:"),
         session_secret: env.fetch("SESSION_SECRET") { SecureRandom.hex(64) },
+        open_skill: OpenSkill::Model.new,
       )
     end
   end
 
-  CONFIG = Config.from_env
+  CONFIG = Config.from_env #: Config
 end

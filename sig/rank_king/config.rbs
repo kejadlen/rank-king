@@ -5,7 +5,8 @@ module RankKing
   class Config
     attr_reader database_url: String
     attr_reader session_secret: String
+    attr_reader open_skill: OpenSkill::Model
 
-    def self.new: (database_url: String, session_secret: String) -> instance
+    def self.new: (database_url: String, session_secret: String, open_skill: OpenSkill::Model) -> instance
   end
 end
