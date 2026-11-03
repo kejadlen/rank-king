@@ -219,7 +219,7 @@ class TestWeb < Minitest::Test
   def test_new_list_form
     get "/lists/new"
     assert last_response.ok?
-    assert_includes last_response.body, "By hand"
+    assert_includes last_response.body, %(<option value="Text">Manual</option>)
     assert_includes last_response.body, "Create list"
   end
 
@@ -314,7 +314,7 @@ class TestWeb < Minitest::Test
 
     get "/lists/#{list.id}/settings"
     assert last_response.ok?
-    assert_includes last_response.body, "By hand"
+    assert_includes last_response.body, "<p>Manual</p>"
     refute_includes last_response.body, '<select name="source"'
   end
 

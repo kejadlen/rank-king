@@ -10,7 +10,7 @@ module RankKing
     class Text
       class Provider
         #: () -> String
-        def title = "By hand"
+        def title = "Manual"
 
         #: (List list) -> Text
         def source(list) = Text.new(list)
