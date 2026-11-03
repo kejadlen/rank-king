@@ -18,7 +18,6 @@ module RankKing
     def axes_dataset: () -> Sequel::Dataset[Axis]
     def source_kind: () -> String
     def synced_at: () -> Time?
-    def source: () -> Sources::_Source
   end
 
   class Item < Sequel::Model
@@ -42,6 +41,7 @@ module RankKing
     def axis_id: () -> Integer
     def winner_id: () -> Integer
     def loser_id: () -> Integer
+    def tie: () -> bool
     def axis: () -> Axis
     def winner: () -> Item
     def loser: () -> Item

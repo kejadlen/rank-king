@@ -198,6 +198,50 @@ main > header [popovertarget] { anchor-name: --rk-list-actions; }
 .card > li:has(> [data-rating]) { overflow-wrap: anywhere; }
 
 /* -------------------- */
+/* Videos */
+/* -------------------- */
+
+/* A YouTube item (Views::Sources::YouTubeItem): a small thumbnail beside
+   the title and channel in a row, stacked full width in a matchup. */
+[data-video] {
+  display: flex;
+  align-items: center;
+  gap: var(--gl-space-xs);
+  min-width: 0;
+}
+
+[data-video] img {
+  flex: none;
+  width: 4.5rem;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--gl-radius-sm);
+}
+
+[data-video] > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+[data-video] small {
+  font-size: var(--gl-step--2);
+  color: var(--gl-color-text-secondary);
+}
+
+/* A thumbnail has no baseline for the rank to sit on. */
+.card > li:has(> .type-label:first-child):has(> [data-video]) { align-items: center; }
+
+/* Gloss centers a button's content, which would shrink the item to it. */
+[data-matchup] [data-video] {
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+
+[data-matchup] [data-video] img { width: 100%; }
+
+/* -------------------- */
 /* Compare */
 /* -------------------- */
 
@@ -217,4 +261,32 @@ main > header [popovertarget] { anchor-name: --rk-list-actions; }
   white-space: normal;
 }
 
-[data-matchup] + .btn { align-self: center; }
+[data-matchup-actions] {
+  display: flex;
+  justify-content: center;
+  gap: var(--gl-space-2xs);
+}
+
+/* -------------------- */
+/* Busy */
+/* -------------------- */
+
+/* A button whose form is still working (see data-busy in app.js) spins
+   where an icon would go. Gloss has no spinner, and a busy button never
+   carries an icon, so its ::before is free. */
+button[aria-busy="true"]::before {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: var(--gl-space-2xs);
+  vertical-align: -0.125em;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: rk-spin 0.8s linear infinite;
+}
+
+@keyframes rk-spin {
+  to { rotate: 1turn; }
+}
