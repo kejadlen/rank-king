@@ -1,4 +1,4 @@
-FROM ruby:4.0-slim AS build
+FROM ruby:4.1-slim AS build
 
 RUN apt-get update && apt-get install -y build-essential && rm -rf /var/lib/apt/lists/*
 
@@ -9,7 +9,7 @@ RUN bundle config set without development && bundle install
 
 COPY . .
 
-FROM ruby:4.0-slim
+FROM ruby:4.1-slim
 
 # The image's own tag, and the release's name (see ci.yml).
 ARG VERSION
